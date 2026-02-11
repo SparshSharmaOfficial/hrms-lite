@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS Lite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; padding-top: 20px; }
+        .card { margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center mb-4">HRMS Lite System</h1>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card p-3">
+                    <h4>Add New Employee</h4>
+                    <form id="addEmployeeForm">
+                        <div class="mb-2">
+                            <label>Employee ID</label>
+                            <input type="text" id="empId" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label>Full Name</label>
+                            <input type="text" id="empName" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label>Email</label>
+                            <input type="email" id="empEmail" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Department</label>
+                            <input type="text" id="empDept" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Add Employee</button>
+                    </form>
+                </div>
+
+                <div class="card p-3 mt-3">
+                    <h4>Mark Attendance</h4>
+                    <form id="attendanceForm">
+                        <div class="mb-2">
+                            <label>Employee ID</label>
+                            <input type="text" id="attEmpId" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label>Date</label>
+                            <input type="date" id="attDate" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Status</label>
+                            <select id="attStatus" class="form-select">
+                                <option value="Present">Present</option>
+                                <option value="Absent">Absent</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Mark Attendance</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card p-3">
+                    <h4>Employee Records</h4>
+                    <button onclick="loadEmployees()" class="btn btn-sm btn-secondary mb-3">Refresh List</button>
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Dept</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeTableBody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "/api";
+
+        // Load Employees
+        async function loadEmployees() {
+            const res = await fetch(`${API_URL}/employees`);
+            const data = await res.json();
+            const tbody = document.getElementById('employeeTableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach(emp => {
+                const row = `<tr>
+                    <td>${emp.employee_id}</td>
+                    <td>${emp.name}</td>
+                    <td>${emp.email}</td>
+                    <td>${emp.department}</td>
+                    <td><button class="btn btn-sm btn-info" onclick="viewHistory('${emp.employee_id}')">View History</button></td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Add Employee
+        document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const emp = {
+                employee_id: document.getElementById('empId').value,
+                name: document.getElementById('empName').value,
+                email: document.getElementById('empEmail').value,
+                department: document.getElementById('empDept').value
+            };
+
+            const res = await fetch(`${API_URL}/employees`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(emp)
+            });
+
+            if (res.ok) {
+                alert('Employee Added!');
+                loadEmployees();
+                e.target.reset();
+            } else {
+                const err = await res.json();
+                alert('Error: ' + err.detail);
+            }
+        });
+
+        // Mark Attendance
+        document.getElementById('attendanceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const att = {
+                employee_id: document.getElementById('attEmpId').value,
+                date: document.getElementById('attDate').value,
+                status: document.getElementById('attStatus').value
+            };
+
+            const res = await fetch(`${API_URL}/attendance`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(att)
+            });
+
+            if (res.ok) {
+                alert('Attendance Marked!');
+            } else {
+                const err = await res.json();
+                alert('Error: ' + err.detail);
+            }
+        });
+
+        // Initial Load
+        loadEmployees();
+        
+        // Helper for View History (Simple alert for speed)
+        async function viewHistory(id) {
+            const res = await fetch(`${API_URL}/attendance/${id}`);
+            const data = await res.json();
+            let msg = `Attendance for ${id}:\n`;
+            data.forEach(d => msg += `${d.date}: ${d.status}\n`);
+            alert(msg || "No records found.");
+        }
+    </script>
+</body>
+</html>
